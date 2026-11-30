@@ -1,8 +1,9 @@
 # Goal: Provide db connection to all modules
+import os
+
 from dotenv import load_dotenv
 from sqlalchemy import URL, create_engine
 from sqlalchemy.orm import sessionmaker
-import os
 
 load_dotenv()
 
@@ -21,7 +22,7 @@ DB_URL = URL.create(
     port=int(db_port)
     )
 
-engine = create_engine(DB_URL)
+engine = create_engine(DB_URL, connect_args={"connect_timeout": 5})
 
 SessionLocal = sessionmaker(bind=engine)
 
