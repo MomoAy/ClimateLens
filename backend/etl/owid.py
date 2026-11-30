@@ -1,4 +1,5 @@
 import pandas as pd
+
 OWID_CSV_PATH = "data/raw/owid-co2-data.csv"
 
 SOURCE = {

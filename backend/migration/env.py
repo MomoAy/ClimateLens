@@ -1,9 +1,9 @@
 from logging.config import fileConfig
 
-from database.models import Base
-from core.db import DB_URL, engine
-
 from alembic import context
+
+from core.db import DB_URL, engine
+from database.models import Base
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

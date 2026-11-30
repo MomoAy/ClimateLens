@@ -1,0 +1,2 @@
+# First-party packages (api, core, database, etl) live in backend/
+src = ["."]
