@@ -23,5 +23,5 @@ DB_URL = URL.create(
 
 engine = create_engine(DB_URL)
 
-local_session = sessionmaker(bind=engine)
+SessionLocal = sessionmaker(bind=engine)
 
