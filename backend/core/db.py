@@ -1,8 +1,9 @@
 # Goal: Provide db connection to all modules
+import os
+
 from dotenv import load_dotenv
 from sqlalchemy import URL, create_engine
 from sqlalchemy.orm import sessionmaker
-import os
 
 load_dotenv()
 

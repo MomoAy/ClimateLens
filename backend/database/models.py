@@ -1,6 +1,18 @@
-from sqlalchemy import ForeignKey, String, CheckConstraint, Text, Date, Double, DateTime, Index, func
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 import datetime
+
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    Double,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    func,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
 
 class Base(DeclarativeBase):
     pass
