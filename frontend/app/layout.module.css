@@ -1,0 +1,13 @@
+
+.appLayout {
+  display: flex;
+  min-height: 100vh;
+  background: #f5f8f6;
+}
+
+.mainContent {
+  flex: 1;
+  min-width: 0;
+  padding: 32px;
+  overflow-x: hidden;
+}

@@ -1,2 +1,18 @@
+# Environment variables
 .env
-suivi/
+.env.*
+
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+build/
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
