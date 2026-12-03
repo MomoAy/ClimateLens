@@ -1,2 +1,6 @@
 .env
 suivi/
+.venv/
+__pycache__/
+backend/data/raw/*
+
