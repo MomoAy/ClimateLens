@@ -22,7 +22,7 @@ DB_URL = URL.create(
     port=int(db_port)
     )
 
-engine = create_engine(DB_URL)
+engine = create_engine(DB_URL, connect_args={"connect_timeout": 5})
 
 SessionLocal = sessionmaker(bind=engine)
 
