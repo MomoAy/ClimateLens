@@ -8,7 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from api.deps import DbSession
-from api.routes import countries, indicators, search, series
+from api.routes import countries, forecast, indicators, search, series
 
 load_dotenv()
 
@@ -31,6 +31,7 @@ app.include_router(countries.router)
 app.include_router(indicators.router)
 app.include_router(series.router)
 app.include_router(search.router)
+app.include_router(forecast.router)
 
 
 @app.get("/health", tags=["health"])

@@ -51,6 +51,26 @@ class MapOut(BaseModel):
     values: list[MapValue]
 
 
+class ForecastModels(BaseModel):
+    lstm: list[SeriesPoint]
+    linear: list[SeriesPoint]
+
+
+class ForecastMetrics(BaseModel):
+    mae: float
+    rmse: float
+
+
+class ForecastOut(BaseModel):
+    country: str
+    indicator: str
+    unit: str
+    generated_at: datetime.datetime
+    history: list[SeriesPoint]
+    forecasts: ForecastModels
+    test_metrics: dict[str, ForecastMetrics]
+
+
 class SearchResult(BaseModel):
     chunk_id: int
     document_title: str
