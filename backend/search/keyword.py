@@ -8,7 +8,7 @@ TS_CONFIG = "english"
 HEADLINE_OPTIONS = "StartSel=<mark>, StopSel=</mark>, MaxWords=35, MinWords=15, MaxFragments=2"
 
 
-def _tsquery(query):
+def websearch_tsquery(query):
     return func.websearch_to_tsquery(cast(TS_CONFIG, REGCONFIG), query)
 
 
@@ -18,7 +18,7 @@ def keyword_search(session, query, k=10):
     Accepts the web search syntax: "sea level" (phrase), -ocean (exclude), or.
     Returns a list of dicts: chunk_id, document_title, url, text, headline, score.
     """
-    tsquery = _tsquery(query)
+    tsquery = websearch_tsquery(query)
     score = func.ts_rank_cd(Chunk.tsv, tsquery).label("score")
 
     # Rank and cut to k first, so that ts_headline (slow) only runs on k rows.
@@ -38,7 +38,7 @@ def keyword_search(session, query, k=10):
     )
 
     headline = func.ts_headline(
-        cast(TS_CONFIG, REGCONFIG), top.c.text, _tsquery(query), HEADLINE_OPTIONS
+        cast(TS_CONFIG, REGCONFIG), top.c.text, websearch_tsquery(query), HEADLINE_OPTIONS
     ).label("headline")
 
     stmt = select(

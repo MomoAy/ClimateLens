@@ -125,21 +125,71 @@ GET /map?indicator=co2&year=2020
 }
 ```
 
+### `GET /forecast`
+
+Observed series plus a 10-year forecast from two models: a small LSTM and a linear trend.
+The forecast is precomputed by `python -m ml` (run from `backend/`) and served from a JSON file,
+so this endpoint does not train anything.
+
+| Param | Required | Description |
+|---|---|---|
+| `country` | yes | country code; only `OWID_WRL` is available for now |
+| `indicator` | yes | indicator code; only `temperature_anomaly` is available for now |
+
+```http
+GET /forecast?country=OWID_WRL&indicator=temperature_anomaly
+```
+```json
+{
+  "country": "OWID_WRL",
+  "indicator": "temperature_anomaly",
+  "unit": "°C",
+  "generated_at": "2026-12-04T12:18:36+00:00",
+  "history": [
+    {"period": "1880-01-01", "value": -0.18},
+    {"period": "2025-01-01", "value": 1.19}
+  ],
+  "forecasts": {
+    "lstm":   [{"period": "2026-01-01", "value": 1.2613}, {"period": "2035-01-01", "value": 1.3701}],
+    "linear": [{"period": "2026-01-01", "value": 0.6902}, {"period": "2035-01-01", "value": 0.7646}]
+  },
+  "test_metrics": {
+    "Persistence (last year)": {"mae": 0.101, "rmse": 0.119},
+    "Linear regression on year": {"mae": 0.45, "rmse": 0.481},
+    "LSTM (window 10, hidden 32)": {"mae": 0.302, "rmse": 0.365}
+  }
+}
+```
+
+- `history` and both `forecasts` use the same point format as `/series` (`period`, `value`), so the
+  same chart code can draw them. `history` ends at the last observed year, the forecasts start the year after.
+- `test_metrics`: mean absolute error and root mean squared error (in `unit`) on the 2011-2025 test years,
+  with models trained on years up to 2010 (values above rounded; the full table is in `ml/results.md`).
+- The forecasts are model outputs for a class project, not climate projections: show them as such
+  (for example dashed lines, with a "model forecast" label).
+- No forecast file for this pair returns `404`. `country` and `indicator` must only contain letters,
+  digits and `_`, otherwise `422`.
+
 ### `GET /search`
 
-Full-text search over passages (~200 words each) of the Wikipedia corpus, best matches first.
+Search over passages (at most 200 words each) of the Wikipedia corpus, best matches first.
 
 | Param | Required | Description |
 |---|---|---|
 | `q` | yes | search query (1-500 characters) |
 | `k` | no | number of results, 1-50 (default 10) |
-| `mode` | no | `keyword` only for now (default). `semantic` and `hybrid` will come later, with the same response format. |
+| `mode` | no | `hybrid` (default), `keyword` or `semantic`. Same response format for all three. |
 
-`q` understands web search syntax: `"sea level rise"` (exact phrase), `-ocean` (exclude a word), `drought or flood`.
-English stemming is applied: `droughts` finds `drought`.
+Modes:
+
+- `keyword`: PostgreSQL full-text search. `q` understands web search syntax: `"sea level rise"` (exact phrase), `-ocean` (exclude a word), `drought or flood`. English stemming is applied: `droughts` finds `drought`.
+- `semantic`: meaning-based search with embeddings (all-MiniLM-L6-v2): `precipitation deficit` also finds passages about drought.
+- `hybrid`: both rankings merged with Reciprocal Rank Fusion. Best default.
+
+`score` is only comparable within one query and one mode (keyword: `ts_rank_cd`; semantic: cosine similarity; hybrid: RRF, around 0.01-0.03).
 
 ```http
-GET /search?q=drought&k=2
+GET /search?q=drought&k=2&mode=keyword
 ```
 ```json
 [
