@@ -111,7 +111,7 @@ Lancer depuis un autre dossier donne `No module named 'etl'` / `'api'`.
 - [x] API : `/health`, `/countries`, `/indicators`, `/series`, `/map`, CORS, README du contrat (fusionnée dans `main`)
 - [x] Dockerfile du backend : `docker compose up -d db backend` → migrations puis `/health` et `/docs` sur 8080, ETL via `docker compose run --rm backend python -m etl` (testé sur une base vide). Branche `feat/docker-backend`
 - [x] Partie IR, mots-clés : corpus Wikipedia, passages, `keyword_search`, `/search?mode=keyword` (branche `feat/fulltext-search`)
-- [x] Évaluation IR : `python -m evaluation` → `evaluation/results.md` (MAP@10 : keyword 0,497, semantic 0,648, hybrid 0,617). Non commité, en relecture
+- [x] Évaluation IR : `python -m evaluation` → `evaluation/results.md` (MAP@10 : keyword 0,497, semantic 0,648, hybrid 0,617), branche `feat/fulltext-search`
 - [x] Partie ML : `python -m ml` (persistance, régression linéaire, LSTM PyTorch), `ml/results.md`, prévision 2026-2035 en JSON, `GET /forecast`
 - [x] Partie IR, sémantique et hybride : `python -m indexing`, `semantic_search`, `hybrid_search`, `/search?mode=keyword|semantic|hybrid` (hybrid par défaut). (branche `feat/fulltext-search`)
 
