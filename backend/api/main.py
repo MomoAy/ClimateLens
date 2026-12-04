@@ -1,5 +1,6 @@
 import logging
 import os
+from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
@@ -9,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from api.deps import DbSession
 from api.routes import countries, forecast, indicators, search, series
+from indexing.embed import get_model
 
 load_dotenv()
 
@@ -18,7 +20,17 @@ CORS_ORIGINS = [
     origin.strip() for origin in os.environ["CORS_ORIGINS"].split(",") if origin.strip()
 ]
 
-app = FastAPI(title="ClimateLens API")
+
+
+@asynccontextmanager
+async def lifespan(app):
+    # Load the embedding model before serving: otherwise the first semantic
+    # search waits for it and can time out behind the frontend proxy.
+    get_model()
+    yield
+
+
+app = FastAPI(title="ClimateLens API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

@@ -1,5 +1,5 @@
 import logging
-from functools import lru_cache
+import threading
 
 from sqlalchemy import select, update
 
@@ -11,13 +11,20 @@ MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 BATCH_SIZE = 64
 
 
-@lru_cache(maxsize=1)
-def get_model():
-    """Load the embedding model once per process (singleton)."""
-    from sentence_transformers import SentenceTransformer
+_model = None
+_model_lock = threading.Lock()
 
-    logger.info("Loading embedding model %s", MODEL_NAME)
-    return SentenceTransformer(MODEL_NAME, device="cpu")
+
+def get_model():
+    """Load the embedding model once per process (thread-safe singleton)."""
+    global _model
+    with _model_lock:
+        if _model is None:
+            from sentence_transformers import SentenceTransformer
+
+            logger.info("Loading embedding model %s", MODEL_NAME)
+            _model = SentenceTransformer(MODEL_NAME, device="cpu")
+    return _model
 
 
 def encode(texts):
