@@ -33,9 +33,11 @@ services:
 
   
   frontend:
-    build: frontend
-    environment:
-      BACKEND_URL: "http://localhost:8080"
+    build:
+      context: frontend
+      args:
+        # Service name on the Docker network; baked into the /api rewrite at build time.
+        BACKEND_URL: http://backend:8000
     ports:
       - "3000:3000"
     depends_on:
