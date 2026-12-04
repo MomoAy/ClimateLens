@@ -37,7 +37,7 @@ backend/
 │   ├── semantic.py     # semantic_search : embedding <=> vecteur requête (HNSW), score = 1 - distance
 │   ├── hybrid.py       # hybrid_search : RRF des 50 premiers keyword + 50 premiers semantic, k_rrf = 60
 │   └── README.md       # contrat Python pour le coéquipier 3 (évaluation)
-├── evaluation/queries.json  # 15 requêtes + documents pertinents (jugement par document) ; python -m evaluation à écrire
+├── evaluation/         # queries.json (15 requêtes validées + documents pertinents), metrics.py (P@k, AP@k), __main__.py -> results.md
 ├── ml/                 # prévision (python -m ml) ; a besoin de torch (CPU)
 │   ├── data.py         # load_series(session, pays, indicateur) -> (years, values, unit), vérifie qu'il ne manque aucune année
 │   ├── baselines.py    # persistance (valeur de l'an dernier), régression linéaire sur l'année (np.polyfit)
@@ -77,6 +77,7 @@ docker compose up -d db               # depuis la racine ; Postgres exposé sur 
 alembic upgrade head
 python -m etl                         # lance l'ETL complet (idempotent, upserts)
 python -m indexing                    # calcule les embeddings manquants (à relancer après chaque ETL)
+python -m evaluation                  # P@5, P@10, MAP@10 des 3 modes -> evaluation/results.md
 python -m ml                          # LSTM + baselines sur temperature_anomaly / OWID_WRL -> ml/results.md + data/forecasts/*.json
 uvicorn api.main:app --reload --port 8000   # API en local -> http://localhost:8000/docs
 ruff check . --fix                    # la CI lance ruff (règles par défaut de ruff 0.17) sur ./backend
@@ -110,7 +111,7 @@ Lancer depuis un autre dossier donne `No module named 'etl'` / `'api'`.
 - [x] API : `/health`, `/countries`, `/indicators`, `/series`, `/map`, CORS, README du contrat (fusionnée dans `main`)
 - [x] Dockerfile du backend : `docker compose up -d db backend` → migrations puis `/health` et `/docs` sur 8080, ETL via `docker compose run --rm backend python -m etl` (testé sur une base vide). Branche `feat/docker-backend`
 - [x] Partie IR, mots-clés : corpus Wikipedia, passages, `keyword_search`, `/search?mode=keyword` (branche `feat/fulltext-search`)
-- [ ] Évaluation IR : `queries.json` écrit, en attente de validation (non commité) ; puis `python -m evaluation` (P@5, P@10, MAP@10, k = 10) et `evaluation/results.md`
+- [x] Évaluation IR : `python -m evaluation` → `evaluation/results.md` (MAP@10 : keyword 0,497, semantic 0,648, hybrid 0,617). Non commité, en relecture
 - [x] Partie ML : `python -m ml` (persistance, régression linéaire, LSTM PyTorch), `ml/results.md`, prévision 2026-2035 en JSON, `GET /forecast`
 - [x] Partie IR, sémantique et hybride : `python -m indexing`, `semantic_search`, `hybrid_search`, `/search?mode=keyword|semantic|hybrid` (hybrid par défaut). (branche `feat/fulltext-search`)
 
@@ -138,4 +139,6 @@ Lancer depuis un autre dossier donne `No module named 'etl'` / `'api'`.
 - L'ETL supprime puis réinsère les passages : leurs embeddings repartent à NULL. Toujours relancer `python -m indexing` après `python -m etl`.
 - torch s'installe depuis l'index CPU de PyTorch : `requirements.txt` commence par `--extra-index-url https://download.pytorch.org/whl/cpu`, sinon `pip install -r` ne trouve pas `torch==...+cpu`.
 - Le modèle d'embeddings est téléchargé depuis Hugging Face au premier appel (~90 Mo), puis mis en cache.
+- Évaluation : chaque mode est appelé avec 50 passages, puis dédoublonné par document (premier passage gardé) et coupé à 10 documents, sinon les doublons laissent moins de 10 documents à juger.
+- `websearch_to_tsquery` fait un ET entre les mots : une paraphrase longue (« frozen ground thawing in Siberia ») ne renvoie presque rien en mode keyword.
 - Les données `temperature_anomaly` n'existent que pour `OWID_WRL` (kind `world`) : `/map` sur cet indicateur renvoie `values: []`.
