@@ -28,17 +28,31 @@ backend/
 │   ├── wikipedia_titles.txt  # corpus : un titre d'article par ligne ('#' = commentaire)
 │   ├── load.py            # upsert_source/indicators/countries/observations, upsert_documents, replace_chunks
 │   └── __main__.py        # orchestration : extract/transform de toutes les sources, puis load dans UNE session, un commit
-├── indexing/chunker.py # chunk_text(text) -> list[str] : passages ≤ 200 mots, chevauchement 40 mots
+├── indexing/
+│   ├── chunker.py      # chunk_text(text) -> list[str] : passages ≤ 200 mots, chevauchement 40 mots
+│   ├── embed.py        # get_model() (singleton all-MiniLM-L6-v2), encode(), embed_missing_batch() (lots de 64)
+│   └── __main__.py     # python -m indexing : embeddings des chunks où embedding IS NULL, commit par lot
 ├── search/
 │   ├── keyword.py      # keyword_search(session, query, k) : websearch_to_tsquery + ts_rank_cd + ts_headline
+│   ├── semantic.py     # semantic_search : embedding <=> vecteur requête (HNSW), score = 1 - distance
+│   ├── hybrid.py       # hybrid_search : RRF des 50 premiers keyword + 50 premiers semantic, k_rrf = 60
 │   └── README.md       # contrat Python pour le coéquipier 3 (évaluation)
+├── evaluation/queries.json  # 15 requêtes + documents pertinents (jugement par document) ; python -m evaluation à écrire
+├── ml/                 # prévision (python -m ml) ; a besoin de torch (CPU)
+│   ├── data.py         # load_series(session, pays, indicateur) -> (years, values, unit), vérifie qu'il ne manque aucune année
+│   ├── baselines.py    # persistance (valeur de l'an dernier), régression linéaire sur l'année (np.polyfit)
+│   ├── lstm.py         # Scaler, LSTMForecaster (1 couche, hidden 32), make_windows (10 ans), train_lstm, predict_one_step, forecast_recursive
+│   ├── storage.py      # forecast_path() -> data/forecasts/<indicateur>_<pays>.json (sans torch : importé par l'API)
+│   ├── __main__.py     # split train <= 2010 / test 2011-2025, tableau MAE/RMSE, réentraînement complet, prévision 2026-2035
+│   └── results.md      # tableau MAE / RMSE généré par python -m ml
 ├── api/
 │   ├── main.py         # app FastAPI, CORS, /health, inclusion des routers
 │   ├── deps.py         # get_db (session par requête, fermée dans un finally) + alias DbSession
 │   ├── schemas.py      # modèles Pydantic = contrat JSON (codes, jamais d'id internes)
-│   ├── routes/         # countries.py, indicators.py, series.py (/series et /map), search.py (/search)
+│   ├── routes/         # countries.py, indicators.py, series.py (/series et /map), search.py (/search), forecast.py (/forecast)
 │   └── README.md       # contrat de l'API pour le frontend (en anglais)
 ├── data/raw/           # CSV sources (ignorés par git et par l'image ; montés dans le conteneur via ./backend/data:/app/data)
+├── data/forecasts/     # JSON écrits par python -m ml, lus par /forecast (même montage Docker)
 ├── Dockerfile          # python:3.13-slim, lance uvicorn sur 0.0.0.0:8000
 ├── .dockerignore       # .venv, __pycache__, .ruff_cache, notebooks, data/
 ├── ruff.toml           # src = ["."] : api, core, database, etl = code du projet pour le tri des imports
@@ -52,7 +66,8 @@ backend/
 - `countries.kind` ∈ `country | region | world` ; le monde = `OWID_WRL`.
 - `indicators.frequency` ∈ `annual | monthly`.
 - `documents` : un article Wikipedia ; `external_id` = pageid (clé de l'upsert), `country_id` facultatif (titres « Climate of X » / « Climate change in X »).
-- `chunks` : un passage, l'unité de recherche ; unique `(document_id, position)`, `ON DELETE CASCADE`. `tsv` = colonne générée `to_tsvector('english', text)` avec index GIN `idx_chunks_tsv` ; `embedding vector(384)` facultatif (bloc suivant). Migration `0a7bd4a5025a`, qui fait aussi `CREATE EXTENSION vector`.
+- `chunks` : un passage, l'unité de recherche ; unique `(document_id, position)`, `ON DELETE CASCADE`. `tsv` = colonne générée `to_tsvector('english', text)` avec index GIN `idx_chunks_tsv` ; `embedding vector(384)` (all-MiniLM-L6-v2, normalisé) avec index HNSW `idx_chunks_embedding_hnsw` (`vector_cosine_ops`, migration `e66164b514e5`). Migration `0a7bd4a5025a` : tables + `CREATE EXTENSION vector`.
+- Les trois fonctions de recherche ont la même signature `(session, query, k=10)` et la même sortie : liste de dicts `chunk_id, document_title, url, text, headline, score`.
 
 ## Commandes (toujours depuis `backend/`)
 
@@ -61,6 +76,8 @@ backend/
 docker compose up -d db               # depuis la racine ; Postgres exposé sur localhost:5433
 alembic upgrade head
 python -m etl                         # lance l'ETL complet (idempotent, upserts)
+python -m indexing                    # calcule les embeddings manquants (à relancer après chaque ETL)
+python -m ml                          # LSTM + baselines sur temperature_anomaly / OWID_WRL -> ml/results.md + data/forecasts/*.json
 uvicorn api.main:app --reload --port 8000   # API en local -> http://localhost:8000/docs
 ruff check . --fix                    # la CI lance ruff (règles par défaut de ruff 0.17) sur ./backend
 ```
@@ -93,7 +110,9 @@ Lancer depuis un autre dossier donne `No module named 'etl'` / `'api'`.
 - [x] API : `/health`, `/countries`, `/indicators`, `/series`, `/map`, CORS, README du contrat (fusionnée dans `main`)
 - [x] Dockerfile du backend : `docker compose up -d db backend` → migrations puis `/health` et `/docs` sur 8080, ETL via `docker compose run --rm backend python -m etl` (testé sur une base vide). Branche `feat/docker-backend`
 - [x] Partie IR, mots-clés : corpus Wikipedia, passages, `keyword_search`, `/search?mode=keyword` (branche `feat/fulltext-search`)
-- [ ] Partie IR, sémantique : embeddings (`chunks.embedding`), `semantic_search`, `hybrid_search`, modes `semantic` et `hybrid` de `/search`
+- [ ] Évaluation IR : `queries.json` écrit, en attente de validation (non commité) ; puis `python -m evaluation` (P@5, P@10, MAP@10, k = 10) et `evaluation/results.md`
+- [x] Partie ML : `python -m ml` (persistance, régression linéaire, LSTM PyTorch), `ml/results.md`, prévision 2026-2035 en JSON, `GET /forecast`
+- [x] Partie IR, sémantique et hybride : `python -m indexing`, `semantic_search`, `hybrid_search`, `/search?mode=keyword|semantic|hybrid` (hybrid par défaut). (branche `feat/fulltext-search`)
 
 ## Pièges connus
 
@@ -113,4 +132,10 @@ Lancer depuis un autre dossier donne `No module named 'etl'` / `'api'`.
 - L'API Wikipedia renvoie des 429 par rafales (~45 s d'attente toutes les ~15 requêtes) : `fetch_page` réessaie en respectant `Retry-After`. Le premier téléchargement est lent, ensuite tout vient du cache `data/raw/wikipedia/`.
 - Beaucoup de « Climate of X » redirigent vers « Geography of X » : le pays est déduit du titre demandé (`query.redirects[].from`) autant que du titre final.
 - `EXPLAIN` : pour un mot fréquent (« drought », 9 % des passages), le planificateur préfère un `Seq Scan` sur une petite table ; pour un mot rare (« permafrost ») il fait un `Bitmap Index Scan on idx_chunks_tsv`. `SET enable_seqscan = off` pour forcer l'index et comparer.
+- L'API n'importe jamais torch (`api/routes/forecast.py` n'importe que `ml.storage`) : `/forecast` ne fait que lire le JSON, écrit par `python -m ml` (lancé en local dans le `.venv`). Dans Docker, le JSON arrive par le montage `./backend/data` ; l'image doit être reconstruite (`docker compose up -d --build backend`) pour connaître la route.
+- Résultats (test 2011-2025) : persistance MAE 0,101, LSTM 0,302, linéaire 0,450 °C. Le LSTM bat la droite mais pas la persistance : les années de test (jusqu'à 1,2 °C) sortent de la plage vue à l'entraînement (≤ 0,7 °C en 2010), et un LSTM extrapole mal au-delà (tanh sature). Piste : prédire la variation d'une année sur l'autre plutôt que la valeur.
+- Prévision LSTM récursive : chaque valeur prédite redevient une entrée, donc l'erreur s'accumule et la courbe tend à s'aplatir. La présenter comme un exercice, pas comme une projection climatique.
+- L'ETL supprime puis réinsère les passages : leurs embeddings repartent à NULL. Toujours relancer `python -m indexing` après `python -m etl`.
+- torch s'installe depuis l'index CPU de PyTorch : `requirements.txt` commence par `--extra-index-url https://download.pytorch.org/whl/cpu`, sinon `pip install -r` ne trouve pas `torch==...+cpu`.
+- Le modèle d'embeddings est téléchargé depuis Hugging Face au premier appel (~90 Mo), puis mis en cache.
 - Les données `temperature_anomaly` n'existent que pour `OWID_WRL` (kind `world`) : `/map` sur cet indicateur renvoie `values: []`.
