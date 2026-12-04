@@ -21,6 +21,7 @@ services:
     env_file: .env
     environment:
       DB_HOST: db
+      DB_PORT: 5432
     ports:
       - "8080:8000"
     depends_on:
