@@ -1,0 +1,177 @@
+# Wikipedia articles loaded by etl/wikipedia.py (one title per line, '#' = comment)
+
+# General
+Climate change
+Climate
+Greenhouse effect
+Greenhouse gas
+Carbon dioxide in Earth's atmosphere
+Methane emissions
+Nitrous oxide
+Sea level rise
+Drought
+Heat wave
+Wildfire
+Flood
+Tropical cyclone
+Extreme weather
+Effects of climate change
+Causes of climate change
+Climate change mitigation
+Climate change adaptation
+Paris Agreement
+Kyoto Protocol
+United Nations Framework Convention on Climate Change
+Intergovernmental Panel on Climate Change
+IPCC Sixth Assessment Report
+2015 United Nations Climate Change Conference
+2021 United Nations Climate Change Conference
+Carbon footprint
+Carbon tax
+Emissions trading
+Carbon capture and storage
+Carbon neutrality
+Carbon cycle
+Renewable energy
+Solar power
+Wind power
+Hydroelectricity
+Nuclear power
+Fossil fuel
+Coal
+Energy transition
+Electric vehicle
+Deforestation
+Reforestation
+Desertification
+Ocean acidification
+Coral bleaching
+Arctic sea ice decline
+Retreat of glaciers since 1850
+Permafrost
+Ice sheet
+Greenland ice sheet
+Antarctic ice sheet
+El Niño–Southern Oscillation
+Monsoon
+Water cycle
+Water scarcity
+Food security
+Climate migration
+Instrumental temperature record
+Global surface temperature
+Climate sensitivity
+Tipping points in the climate system
+Climate model
+Paleoclimatology
+Ice age
+Little Ice Age
+Medieval Warm Period
+Global dimming
+Aerosol
+Albedo
+Urban heat island
+Air pollution
+Climate change denial
+Climate justice
+Climate movement
+Sustainable development
+Effects of climate change on agriculture
+Effects of climate change on human health
+Köppen climate classification
+Climate change in the Arctic
+Climate change in Africa
+Climate change in Europe
+Climate of Antarctica
+
+# By country
+Climate of France
+Climate change in France
+Climate of Germany
+Climate change in Germany
+Climate of the United Kingdom
+Climate change in the United Kingdom
+Climate of Spain
+Climate change in Spain
+Climate of Italy
+Climate change in Italy
+Climate of Portugal
+Climate change in Portugal
+Climate of Greece
+Climate change in Greece
+Climate of the Netherlands
+Climate change in the Netherlands
+Climate of Poland
+Climate change in Poland
+Climate of Norway
+Climate change in Norway
+Climate of Sweden
+Climate change in Sweden
+Climate of Finland
+Climate change in Finland
+Climate of Latvia
+Climate change in Latvia
+Climate of Ukraine
+Climate change in Ukraine
+Climate of Russia
+Climate change in Russia
+Climate of Turkey
+Climate change in Turkey
+Climate of the United States
+Climate change in the United States
+Climate of Canada
+Climate change in Canada
+Climate of Mexico
+Climate change in Mexico
+Climate of Brazil
+Climate change in Brazil
+Climate of Argentina
+Climate change in Argentina
+Climate of Chile
+Climate change in Chile
+Climate of Peru
+Climate change in Peru
+Climate of Colombia
+Climate change in Colombia
+Climate of India
+Climate change in India
+Climate of China
+Climate change in China
+Climate of Japan
+Climate change in Japan
+Climate of South Korea
+Climate change in South Korea
+Climate of Indonesia
+Climate change in Indonesia
+Climate of the Philippines
+Climate change in the Philippines
+Climate of Vietnam
+Climate change in Vietnam
+Climate of Thailand
+Climate change in Thailand
+Climate of Bangladesh
+Climate change in Bangladesh
+Climate of Pakistan
+Climate change in Pakistan
+Climate of Iran
+Climate change in Iran
+Climate of Saudi Arabia
+Climate change in Saudi Arabia
+Climate of Egypt
+Climate change in Egypt
+Climate of Morocco
+Climate change in Morocco
+Climate of Nigeria
+Climate change in Nigeria
+Climate of Kenya
+Climate change in Kenya
+Climate of Ethiopia
+Climate change in Ethiopia
+Climate of South Africa
+Climate change in South Africa
+Climate of Australia
+Climate change in Australia
+Climate of New Zealand
+Climate change in New Zealand
+Climate of the Maldives
+Climate change in the Maldives
