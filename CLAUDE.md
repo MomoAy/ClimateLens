@@ -67,7 +67,8 @@ frontend/
 ├── Dockerfile          # node:22-alpine multi-stage : npm ci, npm run build (ARG/ENV BACKEND_URL), next start :3000
 └── app/
     ├── lib/api.ts      # types du contrat JSON, fetchApi(path), hook useApi(path) -> data, error, loading, latest
-    ├── components/     # DocumentSearch (/search), ClimateChart (/series), CountryRanking (/map),
+    ├── components/     # DocumentSearch (/search), ClimateChart (/series), CountryRanking (/map : carte + classement),
+    │                   # ChoroplethMap (Leaflet, chargé sans SSR), mapScale.ts (couleurs par quantile, légende),
     │                   # CountryComparison et CSVExport (/series), Pickers (pays + indicateur), Status (chargement/vide/erreur)
     └── search, charts, map, compare, forecast, export/page.tsx
 ```
@@ -161,6 +162,7 @@ Lancer depuis un autre dossier donne `No module named 'etl'` / `'api'`.
 - Juste après `docker compose up`, le backend migre puis charge le modèle avant d'écouter : pendant ces quelques secondes, chaque `/api/...` du front renvoie 500 (`connect ECONNREFUSED ...:8000` dans les logs du frontend). Attendre `Application startup complete` dans `docker compose logs backend`. Pour un script d'attente, tester le code HTTP (`curl -s -o /dev/null -w '%{http_code}'` = 200) : `curl -s` renvoie 0 même sur une 500.
 - Le modèle d'embeddings est chargé au démarrage de l'API (lifespan) avec un verrou. Sinon, la première recherche sémantique dépassait le délai du proxy de Next (~30 s, `socket hang up`), et deux requêtes simultanées le chargeaient deux fois.
 - Transitions sans clignotement : pendant un nouveau chargement, afficher `data ?? latest` (la réponse précédente, atténuée) plutôt que `<Loading />`, et animer les largeurs (`transition-[width]`). Hauteur animée en CSS : `grid-rows-[0fr]` -> `grid-rows-[1fr]` avec un enfant `overflow-hidden`.
-- La page Map est un classement trié (barres emerald), pas une carte : il faudrait un GeoJSON des frontières pour colorer les pays.
+- Carte (page Map) : `frontend/public/countries.geo.json` = Natural Earth 1:110m (domaine public), réduit à `{code, name}` (163 Ko, Antarctique retiré), servi par Next : aucun appel externe. Codes ISO3 tirés de `ADM0_A3` (pas `ISO_A3`, qui vaut -99 pour la France et la Norvège). Pas de fond de carte (tuiles) : marche hors ligne. Couleurs par quantile (1/8 des pays par couleur) : en linéaire, la Chine écrase tout le reste.
+- Leaflet lit `window` dès l'import : `ChoroplethMap` est chargé avec `dynamic(..., { ssr: false })`, et tout ce qui sert aussi au serveur (échelle, formats) est dans `mapScale.ts`, sans import de Leaflet.
 - Le `.gitignore` racine est partagé avec le frontend : le compléter, ne jamais le remplacer. Le commit frontend `1b76275` avait effacé `.venv/`, `__pycache__/`, `backend/data/raw/*` et `suivi/`. `!.env.example` est nécessaire, car `.env.*` l'ignorerait.
 - Les données `temperature_anomaly` n'existent que pour `OWID_WRL` (kind `world`) : `/map` sur cet indicateur renvoie `values: []`.

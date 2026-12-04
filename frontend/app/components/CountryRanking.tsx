@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import dynamic from "next/dynamic";
+import { useMemo, useState } from "react";
 import { MapData, useApi } from "../lib/api";
+import { formatValue, NO_DATA, quantileBreaks, STEPS } from "./mapScale";
 import { useCatalog } from "./Pickers";
 import { Empty, ErrorBox, Loading } from "./Status";
 
@@ -10,10 +12,19 @@ const MAP_INDICATORS = ["co2", "co2_per_capita"];
 const MIN_YEAR = 1950;
 const MAX_YEAR = 2024;
 
+// Leaflet needs `window`: load the map in the browser only.
+const ChoroplethMap = dynamic(() => import("./ChoroplethMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-[460px] items-center justify-center rounded-xl bg-gray-50 text-sm text-gray-500">
+      Loading world map...
+    </div>
+  ),
+});
+
 /** Light to dark emerald, by share of the maximum value. */
 function shade(ratio: number) {
-  const steps = ["#d1fae5", "#a7f3d0", "#6ee7b7", "#34d399", "#10b981", "#059669", "#047857", "#065f46"];
-  return steps[Math.min(steps.length - 1, Math.floor(ratio * steps.length))];
+  return STEPS[Math.min(STEPS.length - 1, Math.floor(ratio * STEPS.length))];
 }
 
 export default function CountryRanking() {
@@ -29,6 +40,10 @@ export default function CountryRanking() {
   const values = [...(shown?.values ?? [])].sort((a, b) => b.value - a.value);
   const max = values[0]?.value ?? 1;
   const unit = shown?.unit ?? "";
+
+  // Stable between renders: the map only restyles when the data changes.
+  const byCode = useMemo(() => new Map((shown?.values ?? []).map((v) => [v.country, v.value])), [shown]);
+  const breaks = useMemo(() => quantileBreaks([...byCode.values()]), [byCode]);
 
   return (
     <div className="space-y-6">
@@ -71,6 +86,23 @@ export default function CountryRanking() {
 
       {values.length > 0 && !catalog.loading && (
         <div className={`space-y-6 transition-opacity duration-300 ${map.loading ? "opacity-60" : "opacity-100"}`}>
+          <ChoroplethMap values={byCode} breaks={breaks} unit={unit} />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-gray-600">
+            <span className="font-medium">{unit}</span>
+            {STEPS.map((color, i) => (
+              <span key={color} className="flex items-center gap-1.5">
+                <span className="h-3 w-5 rounded-sm" style={{ backgroundColor: color }} />
+                {i === 0 ? `< ${formatValue(breaks[0])}` : `≥ ${formatValue(breaks[i - 1])}`}
+              </span>
+            ))}
+            <span className="flex items-center gap-1.5">
+              <span className="h-3 w-5 rounded-sm" style={{ backgroundColor: NO_DATA }} />
+              No data
+            </span>
+          </div>
+          <p className="text-xs text-gray-400">
+            Each color holds one eighth of the countries. Borders: Natural Earth (public domain).
+          </p>
           <p className="text-sm text-gray-500">
             {values.length} countries in {shown?.year}, sorted by value ({unit})
           </p>
@@ -99,7 +131,7 @@ export default function CountryRanking() {
                             />
                           </div>
                           <span className="w-24 text-right font-mono text-xs text-gray-600">
-                            {v.value.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                            {formatValue(v.value)}
                           </span>
                         </div>
                       </td>

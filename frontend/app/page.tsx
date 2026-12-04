@@ -51,7 +51,7 @@ const features = [
   {
     title: "World Map",
     description:
-      "Rank countries by CO2 emissions for any year since 1950.",
+      "Color the world by CO2 emissions for any year since 1950, and rank the countries.",
     icon: "◎",
     href: "/map",
   },

@@ -26,7 +26,7 @@ export default function MapPage() {
           </h2>
 
           <p className="mt-2 text-sm text-gray-500">
-            All countries for one indicator and one year, darker means higher.
+            One indicator and one year: darker means higher. Hover a country for its value; the table below ranks them all.
           </p>
         </div>
 
