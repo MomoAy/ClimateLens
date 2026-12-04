@@ -1,5 +1,5 @@
 
-import WorldMapLoader from "../components/WorldMapLoader";
+import CountryRanking from "../components/CountryRanking";
 
 export default function MapPage() {
   return (
@@ -22,15 +22,15 @@ export default function MapPage() {
       <section className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm md:p-8">
         <div className="mb-6">
           <h2 className="text-xl font-bold text-[#183b32]">
-            Global Climate Map
+            Countries by CO2 emissions
           </h2>
 
           <p className="mt-2 text-sm text-gray-500">
-            Explore the countries available in the climate dataset.
+            All countries for one indicator and one year, darker means higher.
           </p>
         </div>
 
-        <WorldMapLoader />
+        <CountryRanking />
       </section>
     </div>
   );

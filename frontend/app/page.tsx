@@ -51,14 +51,14 @@ const features = [
   {
     title: "World Map",
     description:
-      "Discover climate information across different countries on an interactive map.",
+      "Rank countries by CO2 emissions for any year since 1950.",
     icon: "◎",
     href: "/map",
   },
   {
     title: "Climate Search",
     description:
-      "Search for countries and explore their available climate information.",
+      "Search Wikipedia climate articles by keyword, meaning, or both.",
     icon: "⌕",
     href: "/search",
   },
@@ -87,7 +87,6 @@ const features = [
 
 export default function Home() {
   const [activeSlide, setActiveSlide] = useState(0);
-  const [activeFeature, setActiveFeature] = useState<number | null>(null);
 
   const currentSlide = slides[activeSlide];
 
@@ -210,59 +209,40 @@ export default function Home() {
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {features.map((feature, index) => (
-            <div
+          {features.map((feature) => (
+            // The whole card is the link: click (or tap) anywhere on it.
+            <Link
               key={feature.title}
-              onMouseEnter={() => setActiveFeature(index)}
-              onMouseLeave={() => setActiveFeature(null)}
-              className={`group rounded-2xl border bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
-                activeFeature === index
-                  ? "border-emerald-400 shadow-md"
-                  : "border-emerald-100"
-              }`}
+              href={feature.href}
+              className="group block rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400 hover:shadow-lg focus-visible:border-emerald-400 focus-visible:outline-none"
             >
-              <button
-                type="button"
-                onClick={() =>
-                  setActiveFeature(
-                    activeFeature === index ? null : index
-                  )
-                }
-                aria-expanded={activeFeature === index}
-                className="w-full text-left"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-emerald-50 text-3xl font-bold text-emerald-700 transition group-hover:bg-emerald-100">
-                    {feature.icon}
-                  </div>
-
-                  <span className="text-xl text-emerald-700 transition group-hover:translate-x-1">
-                    →
-                  </span>
+              <div className="flex items-center justify-between">
+                <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-emerald-50 text-3xl font-bold text-emerald-700 transition-colors duration-300 group-hover:bg-emerald-100">
+                  {feature.icon}
                 </div>
 
-                <h3 className="mt-6 text-lg font-bold text-[#183b32]">
-                  {feature.title}
-                </h3>
+                <span className="text-xl text-emerald-700 transition-transform duration-300 group-hover:translate-x-1">
+                  →
+                </span>
+              </div>
 
-                <p className="mt-2 text-sm text-gray-500">
-                  {activeFeature === index
-                    ? feature.description
-                    : "Touch or hover to discover more."}
-                </p>
-              </button>
+              <h3 className="mt-6 text-lg font-bold text-[#183b32]">
+                {feature.title}
+              </h3>
 
-              {activeFeature === index && (
-                <div className="mt-5 border-t border-emerald-100 pt-4">
-                  <Link
-                    href={feature.href}
-                    className="text-sm font-bold text-emerald-700 hover:text-emerald-900"
-                  >
+              <p className="mt-2 text-sm text-gray-500">
+                {feature.description}
+              </p>
+
+              {/* Slides open on hover: grid-rows 0fr -> 1fr animates the height. */}
+              <div className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-out group-hover:grid-rows-[1fr] group-focus-visible:grid-rows-[1fr]">
+                <div className="overflow-hidden">
+                  <p className="mt-4 border-t border-emerald-100 pt-4 text-sm font-bold text-emerald-700 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
                     Explore {feature.title} →
-                  </Link>
+                  </p>
                 </div>
-              )}
-            </div>
+              </div>
+            </Link>
           ))}
         </div>
       </section>

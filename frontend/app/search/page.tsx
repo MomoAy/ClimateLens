@@ -1,5 +1,5 @@
 
-import CountrySearch from "../components/CountrySearch";
+import DocumentSearch from "../components/DocumentSearch";
 
 export default function SearchPage() {
   return (
@@ -14,21 +14,21 @@ export default function SearchPage() {
         </h1>
 
         <p className="mt-3 text-gray-600">
-          Search and explore climate information from different
-          countries and discover relevant climate data.
+          Search 166 Wikipedia articles about climate, split into
+          about 6,000 passages, by keywords, by meaning, or both.
         </p>
       </div>
 
       <section className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm md:p-8">
         <h2 className="mb-2 text-xl font-bold text-[#183b32]">
-          Search Climate Data
+          Search Climate Articles
         </h2>
 
         <p className="mb-6 text-sm text-gray-500">
-          Find climate information using the available search tool.
+          Hybrid mode combines keyword and semantic rankings (Reciprocal Rank Fusion).
         </p>
 
-        <CountrySearch />
+        <DocumentSearch />
       </section>
     </div>
   );

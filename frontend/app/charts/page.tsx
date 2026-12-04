@@ -26,7 +26,7 @@ export default function ChartsPage() {
           </h2>
 
           <p className="mt-2 text-sm text-gray-500">
-            Monthly climate data visualization
+            Annual data from Our World in Data and NASA GISTEMP, served by the ClimateLens API
           </p>
         </div>
 

@@ -1,0 +1,116 @@
+"use client";
+
+import { useState } from "react";
+import { MapData, useApi } from "../lib/api";
+import { useCatalog } from "./Pickers";
+import { Empty, ErrorBox, Loading } from "./Status";
+
+// Indicators available per country (temperature_anomaly is world-only).
+const MAP_INDICATORS = ["co2", "co2_per_capita"];
+const MIN_YEAR = 1950;
+const MAX_YEAR = 2024;
+
+/** Light to dark emerald, by share of the maximum value. */
+function shade(ratio: number) {
+  const steps = ["#d1fae5", "#a7f3d0", "#6ee7b7", "#34d399", "#10b981", "#059669", "#047857", "#065f46"];
+  return steps[Math.min(steps.length - 1, Math.floor(ratio * steps.length))];
+}
+
+export default function CountryRanking() {
+  const [indicator, setIndicator] = useState("co2");
+  const [year, setYear] = useState(2022);
+  const catalog = useCatalog();
+  const map = useApi<MapData>(`/map?${new URLSearchParams({ indicator, year: String(year) })}`);
+
+  // While the next year loads, keep the previous table on screen (dimmed):
+  // the bars then slide to their new length instead of the table blinking.
+  const shown = map.data ?? map.latest;
+  const names = new Map(catalog.countries.map((c) => [c.code, c.name]));
+  const values = [...(shown?.values ?? [])].sort((a, b) => b.value - a.value);
+  const max = values[0]?.value ?? 1;
+  const unit = shown?.unit ?? "";
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-2 block text-sm font-medium text-gray-700">Indicator</span>
+          <select
+            value={indicator}
+            onChange={(e) => setIndicator(e.target.value)}
+            className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-[#183b32] outline-none focus:border-emerald-600"
+          >
+            {catalog.indicators
+              .filter((i) => MAP_INDICATORS.includes(i.code))
+              .map((i) => (
+                <option key={i.code} value={i.code}>
+                  {i.name} ({i.unit})
+                </option>
+              ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="mb-2 block text-sm font-medium text-gray-700">
+            Year: <strong className="text-emerald-700">{year}</strong>
+          </span>
+          <input
+            type="range"
+            min={MIN_YEAR}
+            max={MAX_YEAR}
+            value={year}
+            onChange={(e) => setYear(Number(e.target.value))}
+            className="mt-3 w-full accent-emerald-600"
+          />
+        </label>
+      </div>
+
+      {((map.loading && !shown) || catalog.loading) && <Loading />}
+      {map.error && <ErrorBox message={map.error} />}
+      {catalog.error && <ErrorBox message={catalog.error} />}
+      {map.data && values.length === 0 && <Empty message={`No country data for ${year}.`} />}
+
+      {values.length > 0 && !catalog.loading && (
+        <div className={`space-y-6 transition-opacity duration-300 ${map.loading ? "opacity-60" : "opacity-100"}`}>
+          <p className="text-sm text-gray-500">
+            {values.length} countries in {shown?.year}, sorted by value ({unit})
+          </p>
+          <div className="max-h-[560px] overflow-y-auto rounded-xl border border-emerald-100">
+            <table className="w-full text-left text-sm">
+              <thead className="sticky top-0 bg-emerald-50 text-xs uppercase tracking-wide text-emerald-800">
+                <tr>
+                  <th className="w-12 p-3">#</th>
+                  <th className="p-3">Country</th>
+                  <th className="w-1/2 p-3">Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                {values.map((v, index) => {
+                  const ratio = max > 0 ? v.value / max : 0;
+                  return (
+                    <tr key={v.country} className="border-t border-gray-100 transition-colors hover:bg-emerald-50/50">
+                      <td className="p-3 text-gray-400">{index + 1}</td>
+                      <td className="p-3 font-medium text-[#183b32]">{names.get(v.country) ?? v.country}</td>
+                      <td className="p-3">
+                        <div className="flex items-center gap-3">
+                          <div className="h-3 flex-1 rounded-full bg-gray-100">
+                            <div
+                              className="h-3 rounded-full transition-[width,background-color] duration-500 ease-out"
+                              style={{ width: `${Math.max(ratio * 100, 0.5)}%`, backgroundColor: shade(ratio) }}
+                            />
+                          </div>
+                          <span className="w-24 text-right font-mono text-xs text-gray-600">
+                            {v.value.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
