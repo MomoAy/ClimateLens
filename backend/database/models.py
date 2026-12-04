@@ -108,4 +108,10 @@ class Chunk(Base):
     __table_args__ = (
         UniqueConstraint("document_id", "position", name="uq_chunks_document_position"),
         Index("idx_chunks_tsv", "tsv", postgresql_using="gin"),
+        Index(
+            "idx_chunks_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
     )
