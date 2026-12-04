@@ -32,9 +32,9 @@ backend/
 │   ├── schemas.py      # modèles Pydantic = contrat JSON (codes, jamais d'id internes)
 │   ├── routes/         # countries.py, indicators.py, series.py (/series et /map)
 │   └── README.md       # contrat de l'API pour le frontend (en anglais)
-├── data/raw/           # CSV sources (ignorés par git, mais copiés dans l'image Docker)
+├── data/raw/           # CSV sources (ignorés par git et par l'image ; montés dans le conteneur via ./backend/data:/app/data)
 ├── Dockerfile          # python:3.13-slim, lance uvicorn sur 0.0.0.0:8000
-├── .dockerignore       # .venv, __pycache__, .ruff_cache, notebooks
+├── .dockerignore       # .venv, __pycache__, .ruff_cache, notebooks, data/
 ├── ruff.toml           # src = ["."] : api, core, database, etl = code du projet pour le tri des imports
 └── requirements.txt    # encodage ASCII, CRLF
 ```
@@ -60,8 +60,8 @@ ruff check . --fix                    # la CI lance ruff (règles par défaut de
 Avec Docker (depuis la racine) :
 
 ```powershell
-docker compose up -d --build db backend          # API sur http://localhost:8080 (/health, /docs)
-docker compose run --rm backend python -m etl    # ETL dans un conteneur jetable
+docker compose up -d --build db backend          # alembic upgrade head, puis API sur http://localhost:8080 (/health, /docs)
+docker compose run --rm backend python -m etl    # ETL dans un conteneur jetable (remplace la command : pas de migration)
 docker compose logs -f backend
 ```
 
@@ -83,7 +83,7 @@ Lancer depuis un autre dossier donne `No module named 'etl'` / `'api'`.
 - [x] Docker, CI (ruff + validation compose), schéma, modèles, migration Alembic
 - [x] ETL OWID + NASA : extract, transform, load complet (`python -m etl` : 224 pays, 48 215 + 146 observations)
 - [x] API : `/health`, `/countries`, `/indicators`, `/series`, `/map`, CORS, README du contrat (fusionnée dans `main`)
-- [x] Dockerfile du backend : `docker compose up -d db backend` → `/health` et `/docs` sur 8080, ETL via `docker compose run --rm backend python -m etl`
+- [x] Dockerfile du backend : `docker compose up -d db backend` → migrations puis `/health` et `/docs` sur 8080, ETL via `docker compose run --rm backend python -m etl` (testé sur une base vide). Branche `feat/docker-backend`
 - [ ] Partie IR : documents, recherche plein texte, `/search` (priorité)
 
 ## Pièges connus
@@ -94,7 +94,9 @@ Lancer depuis un autre dossier donne `No module named 'etl'` / `'api'`.
 - Sans `connect_timeout`, psycopg attend indéfiniment une base injoignable sous Windows : `/health` bloquait au lieu de renvoyer 503.
 - Ports de l'API : 8000 avec uvicorn en local, 8080 via Docker.
 - Dans le réseau Docker, le backend joint Postgres sur `db:5432` : `docker-compose.yaml` force `DB_HOST: db` et `DB_PORT: 5432` par-dessus le `.env` (qui contient 5433, le port côté machine).
-- Les CSV de `data/raw/` ne sont pas dans git : un coéquipier qui construit l'image sans les avoir téléchargés aura une erreur au lancement de l'ETL.
+- Les CSV de `data/raw/` ne sont ni dans git ni dans l'image : chaque coéquipier doit les télécharger dans `backend/data/raw/` avant de lancer l'ETL.
+- La commande de démarrage (`alembic upgrade head && uvicorn ...`) est écrite dans `docker-compose.yaml`, pas dans un script `.sh` : un script créé sous Windows a des fins de ligne CRLF, et Linux le refuse (`/bin/sh^M: bad interpreter`).
+- `docker compose run --rm backend <cmd>` remplace la `command` du compose : sur une base neuve, lancer `docker compose up -d db backend` (qui migre) avant l'ETL.
 - Git Bash convertit les chemins `/app` en `C:/Program Files/Git/app` : préfixer par `MSYS_NO_PATHCONV=1` pour `docker compose exec ... ls /app`, ou utiliser PowerShell.
 - **Squash and merge** sur GitHub : les commits d'origine n'entrent pas dans `main`. Une branche créée depuis une branche squashée affichera encore ses anciens commits dans sa PR. Toujours créer la branche suivante depuis `main` à jour, après la fusion, et ne pas réutiliser une branche déjà fusionnée.
 - Les données `temperature_anomaly` n'existent que pour `OWID_WRL` (kind `world`) : `/map` sur cet indicateur renvoie `values: []`.
