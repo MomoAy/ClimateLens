@@ -141,4 +141,5 @@ Lancer depuis un autre dossier donne `No module named 'etl'` / `'api'`.
 - Le modèle d'embeddings est téléchargé depuis Hugging Face au premier appel (~90 Mo), puis mis en cache.
 - Évaluation : chaque mode est appelé avec 50 passages, puis dédoublonné par document (premier passage gardé) et coupé à 10 documents, sinon les doublons laissent moins de 10 documents à juger.
 - `websearch_to_tsquery` fait un ET entre les mots : une paraphrase longue (« frozen ground thawing in Siberia ») ne renvoie presque rien en mode keyword.
+- Le `.gitignore` racine est partagé avec le frontend : le compléter, ne jamais le remplacer. Le commit frontend `1b76275` avait effacé `.venv/`, `__pycache__/`, `backend/data/raw/*` et `suivi/`. `!.env.example` est nécessaire, car `.env.*` l'ignorerait.
 - Les données `temperature_anomaly` n'existent que pour `OWID_WRL` (kind `world`) : `/map` sur cet indicateur renvoie `values: []`.

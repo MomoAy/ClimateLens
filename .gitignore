@@ -1,6 +1,7 @@
 # Environment variables
 .env
 .env.*
+!.env.example
 
 # Dependencies
 node_modules/
@@ -16,3 +17,11 @@ build/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Backend (Python)
+.venv/
+__pycache__/
+backend/data/raw/*
+
+# Personal notes
+suivi/
