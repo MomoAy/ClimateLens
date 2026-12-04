@@ -20,17 +20,23 @@ ClimateLens : plateforme de visualisation de données climatiques ouvertes (proj
 ```text
 backend/
 ├── core/db.py          # engine (connect_timeout=5) + SessionLocal (lit le .env : DB_HOST, DB_PORT, POSTGRES_*)
-├── database/models.py  # modèles SQLAlchemy : Source, Indicator, Country, Observation
+├── database/models.py  # modèles SQLAlchemy : Source, Indicator, Country, Observation, Document, Chunk
 ├── migration/          # Alembic (alembic.ini dans backend/)
 ├── etl/
 │   ├── owid.py, nasa.py   # chacun : SOURCE, INDICATORS, *_CSV_PATH, extract(), transform() -> (pays_df, observations_df)
-│   ├── load.py            # upsert_source, upsert_indicators, upsert_countries, upsert_observations
+│   ├── wikipedia.py       # SOURCE, extract() (API MediaWiki + cache data/raw/wikipedia/), transform(responses, {nom: code}) -> documents_df
+│   ├── wikipedia_titles.txt  # corpus : un titre d'article par ligne ('#' = commentaire)
+│   ├── load.py            # upsert_source/indicators/countries/observations, upsert_documents, replace_chunks
 │   └── __main__.py        # orchestration : extract/transform de toutes les sources, puis load dans UNE session, un commit
+├── indexing/chunker.py # chunk_text(text) -> list[str] : passages ≤ 200 mots, chevauchement 40 mots
+├── search/
+│   ├── keyword.py      # keyword_search(session, query, k) : websearch_to_tsquery + ts_rank_cd + ts_headline
+│   └── README.md       # contrat Python pour le coéquipier 3 (évaluation)
 ├── api/
 │   ├── main.py         # app FastAPI, CORS, /health, inclusion des routers
 │   ├── deps.py         # get_db (session par requête, fermée dans un finally) + alias DbSession
 │   ├── schemas.py      # modèles Pydantic = contrat JSON (codes, jamais d'id internes)
-│   ├── routes/         # countries.py, indicators.py, series.py (/series et /map)
+│   ├── routes/         # countries.py, indicators.py, series.py (/series et /map), search.py (/search)
 │   └── README.md       # contrat de l'API pour le frontend (en anglais)
 ├── data/raw/           # CSV sources (ignorés par git et par l'image ; montés dans le conteneur via ./backend/data:/app/data)
 ├── Dockerfile          # python:3.13-slim, lance uvicorn sur 0.0.0.0:8000
@@ -45,6 +51,8 @@ backend/
 - Index `idx_observations_indicator_period (indicator_id, period)` : sert `/map`.
 - `countries.kind` ∈ `country | region | world` ; le monde = `OWID_WRL`.
 - `indicators.frequency` ∈ `annual | monthly`.
+- `documents` : un article Wikipedia ; `external_id` = pageid (clé de l'upsert), `country_id` facultatif (titres « Climate of X » / « Climate change in X »).
+- `chunks` : un passage, l'unité de recherche ; unique `(document_id, position)`, `ON DELETE CASCADE`. `tsv` = colonne générée `to_tsvector('english', text)` avec index GIN `idx_chunks_tsv` ; `embedding vector(384)` facultatif (bloc suivant). Migration `0a7bd4a5025a`, qui fait aussi `CREATE EXTENSION vector`.
 
 ## Commandes (toujours depuis `backend/`)
 
@@ -84,7 +92,8 @@ Lancer depuis un autre dossier donne `No module named 'etl'` / `'api'`.
 - [x] ETL OWID + NASA : extract, transform, load complet (`python -m etl` : 224 pays, 48 215 + 146 observations)
 - [x] API : `/health`, `/countries`, `/indicators`, `/series`, `/map`, CORS, README du contrat (fusionnée dans `main`)
 - [x] Dockerfile du backend : `docker compose up -d db backend` → migrations puis `/health` et `/docs` sur 8080, ETL via `docker compose run --rm backend python -m etl` (testé sur une base vide). Branche `feat/docker-backend`
-- [ ] Partie IR : documents, recherche plein texte, `/search` (priorité)
+- [x] Partie IR, mots-clés : corpus Wikipedia, passages, `keyword_search`, `/search?mode=keyword` (branche `feat/fulltext-search`)
+- [ ] Partie IR, sémantique : embeddings (`chunks.embedding`), `semantic_search`, `hybrid_search`, modes `semantic` et `hybrid` de `/search`
 
 ## Pièges connus
 
@@ -99,4 +108,9 @@ Lancer depuis un autre dossier donne `No module named 'etl'` / `'api'`.
 - `docker compose run --rm backend <cmd>` remplace la `command` du compose : sur une base neuve, lancer `docker compose up -d db backend` (qui migre) avant l'ETL.
 - Git Bash convertit les chemins `/app` en `C:/Program Files/Git/app` : préfixer par `MSYS_NO_PATHCONV=1` pour `docker compose exec ... ls /app`, ou utiliser PowerShell.
 - **Squash and merge** sur GitHub : les commits d'origine n'entrent pas dans `main`. Une branche créée depuis une branche squashée affichera encore ses anciens commits dans sa PR. Toujours créer la branche suivante depuis `main` à jour, après la fusion, et ne pas réutiliser une branche déjà fusionnée.
+- Alembic autogenerate oublie `CREATE EXTENSION vector` et écrit `pgvector.sqlalchemy.vector.VECTOR(...)` sans l'importer : toujours relire et corriger la migration.
+- Ne jamais envoyer `tsv` dans un insert (colonne calculée par PostgreSQL). Même configuration `english` partout : colonne générée et `websearch_to_tsquery`.
+- L'API Wikipedia renvoie des 429 par rafales (~45 s d'attente toutes les ~15 requêtes) : `fetch_page` réessaie en respectant `Retry-After`. Le premier téléchargement est lent, ensuite tout vient du cache `data/raw/wikipedia/`.
+- Beaucoup de « Climate of X » redirigent vers « Geography of X » : le pays est déduit du titre demandé (`query.redirects[].from`) autant que du titre final.
+- `EXPLAIN` : pour un mot fréquent (« drought », 9 % des passages), le planificateur préfère un `Seq Scan` sur une petite table ; pour un mot rare (« permafrost ») il fait un `Bitmap Index Scan on idx_chunks_tsv`. `SET enable_seqscan = off` pour forcer l'index et comparer.
 - Les données `temperature_anomaly` n'existent que pour `OWID_WRL` (kind `world`) : `/map` sur cet indicateur renvoie `values: []`.

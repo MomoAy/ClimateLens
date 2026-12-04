@@ -49,3 +49,12 @@ class MapOut(BaseModel):
     year: int
     unit: str
     values: list[MapValue]
+
+
+class SearchResult(BaseModel):
+    chunk_id: int
+    document_title: str
+    url: str
+    text: str
+    headline: str
+    score: float

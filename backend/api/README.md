@@ -124,3 +124,36 @@ GET /map?indicator=co2&year=2020
   ]
 }
 ```
+
+### `GET /search`
+
+Full-text search over passages (~200 words each) of the Wikipedia corpus, best matches first.
+
+| Param | Required | Description |
+|---|---|---|
+| `q` | yes | search query (1-500 characters) |
+| `k` | no | number of results, 1-50 (default 10) |
+| `mode` | no | `keyword` only for now (default). `semantic` and `hybrid` will come later, with the same response format. |
+
+`q` understands web search syntax: `"sea level rise"` (exact phrase), `-ocean` (exclude a word), `drought or flood`.
+English stemming is applied: `droughts` finds `drought`.
+
+```http
+GET /search?q=drought&k=2
+```
+```json
+[
+  {
+    "chunk_id": 1234,
+    "document_title": "Drought",
+    "url": "https://en.wikipedia.org/wiki/Drought",
+    "text": "A drought is a period of drier-than-normal conditions ...",
+    "headline": "A <mark>drought</mark> is a period of drier-than-normal conditions ...",
+    "score": 0.8
+  }
+]
+```
+
+- `text` is the full passage, `headline` a short excerpt with the matched words wrapped in `<mark>...</mark>`.
+- `headline` is built from Wikipedia text: escape it before rendering it as HTML, then turn the escaped `&lt;mark&gt;` / `&lt;/mark&gt;` back into tags.
+- No match returns `[]`. Texts come from Wikipedia (CC BY-SA 4.0): show the `url` as the source.
