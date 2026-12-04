@@ -1,0 +1,145 @@
+[
+  {
+    "id": 1,
+    "query": "Paris Agreement",
+    "type": "keyword",
+    "relevant": [
+      "Paris Agreement",
+      "2015 United Nations Climate Change Conference",
+      "United Nations Framework Convention on Climate Change"
+    ]
+  },
+  {
+    "id": 2,
+    "query": "Kyoto Protocol emissions targets",
+    "type": "keyword",
+    "relevant": [
+      "Kyoto Protocol",
+      "Emissions trading",
+      "United Nations Framework Convention on Climate Change"
+    ]
+  },
+  {
+    "id": 3,
+    "query": "coral bleaching",
+    "type": "keyword",
+    "relevant": [
+      "Coral bleaching",
+      "Ocean acidification"
+    ]
+  },
+  {
+    "id": 4,
+    "query": "sea level rise",
+    "type": "keyword",
+    "relevant": [
+      "Sea level rise",
+      "Climate change in the Maldives",
+      "Climate change in Bangladesh"
+    ]
+  },
+  {
+    "id": 5,
+    "query": "monsoon rainfall in India",
+    "type": "keyword",
+    "relevant": [
+      "Monsoon",
+      "Climate of India",
+      "Climate change in India"
+    ]
+  },
+  {
+    "id": 6,
+    "query": "El Niño",
+    "type": "keyword",
+    "relevant": [
+      "El Niño–Southern Oscillation",
+      "Climate of Peru"
+    ]
+  },
+  {
+    "id": 7,
+    "query": "ice melting at the poles",
+    "type": "paraphrase",
+    "relevant": [
+      "Arctic sea ice decline",
+      "Antarctic ice sheet",
+      "Greenland ice sheet",
+      "Ice sheet",
+      "Climate change in the Arctic",
+      "Climate of Antarctica"
+    ]
+  },
+  {
+    "id": 8,
+    "query": "precipitation deficit",
+    "type": "paraphrase",
+    "relevant": [
+      "Drought",
+      "Desertification",
+      "Water scarcity"
+    ]
+  },
+  {
+    "id": 9,
+    "query": "oceans becoming more acidic",
+    "type": "paraphrase",
+    "relevant": [
+      "Ocean acidification",
+      "Coral bleaching"
+    ]
+  },
+  {
+    "id": 10,
+    "query": "putting a price on carbon pollution",
+    "type": "paraphrase",
+    "relevant": [
+      "Carbon tax",
+      "Emissions trading"
+    ]
+  },
+  {
+    "id": 11,
+    "query": "forest fires",
+    "type": "paraphrase",
+    "relevant": [
+      "Wildfire"
+    ]
+  },
+  {
+    "id": 12,
+    "query": "extremely hot summers",
+    "type": "paraphrase",
+    "relevant": [
+      "Heat wave",
+      "Extreme weather",
+      "Urban heat island"
+    ]
+  },
+  {
+    "id": 13,
+    "query": "frozen ground thawing in Siberia",
+    "type": "paraphrase",
+    "relevant": [
+      "Permafrost",
+      "Climate change in Russia",
+      "Climate of Russia"
+    ]
+  },
+  {
+    "id": 14,
+    "query": "storing CO2 underground",
+    "type": "paraphrase",
+    "relevant": [
+      "Carbon capture and storage"
+    ]
+  },
+  {
+    "id": 15,
+    "query": "people forced to leave their homes because of climate",
+    "type": "paraphrase",
+    "relevant": [
+      "Climate migration"
+    ]
+  }
+]
