@@ -12,7 +12,7 @@ Guide pour Claude Code sur le projet ClimateLens.
 ClimateLens : plateforme de visualisation de données climatiques ouvertes (projet d'équipe, cours de Recherche d'Information, RTU).
 
 - **Backend** (cette partie) : Python, FastAPI, SQLAlchemy 2, PostgreSQL 16 + pgvector, Alembic.
-- **Frontend** : Next.js, développé par Swetha. Il consomme l'API sur `http://localhost:8080` (Docker) depuis `http://localhost:3000`.
+- **Frontend** : Next.js 16 + Tailwind (style emerald), développé par Swetha, branché sur l'API (branche `feat/frontend-api`). Le navigateur n'appelle que des chemins relatifs `/api/...`, que `next.config.ts` réécrit vers `BACKEND_URL` (défaut `http://localhost:8000`) : pas de CORS, pas d'URL du backend dans le code.
 - L'utilisateur apprend en suivant des consignes pas à pas (souvent collées dans le chat, en français). Respecter les noms de fichiers, de fonctions et les choix imposés par ces consignes. Expliquer les choix en français.
 
 ## Arborescence du backend
@@ -53,10 +53,23 @@ backend/
 │   └── README.md       # contrat de l'API pour le frontend (en anglais)
 ├── data/raw/           # CSV sources (ignorés par git et par l'image ; montés dans le conteneur via ./backend/data:/app/data)
 ├── data/forecasts/     # JSON écrits par python -m ml, lus par /forecast (même montage Docker)
-├── Dockerfile          # python:3.13-slim, lance uvicorn sur 0.0.0.0:8000
+├── Dockerfile          # python:3.13-slim ; télécharge all-MiniLM-L6-v2 au build, HF_HUB_OFFLINE=1 ; lance uvicorn sur 0.0.0.0:8000
 ├── .dockerignore       # .venv, __pycache__, .ruff_cache, notebooks, data/
 ├── ruff.toml           # src = ["."] : api, core, database, etl = code du projet pour le tri des imports
 └── requirements.txt    # encodage ASCII, CRLF
+```
+
+## Arborescence du frontend
+
+```text
+frontend/
+├── next.config.ts      # rewrite /api/:path* -> ${BACKEND_URL}/:path* (figé au build)
+├── Dockerfile          # node:22-alpine multi-stage : npm ci, npm run build (ARG/ENV BACKEND_URL), next start :3000
+└── app/
+    ├── lib/api.ts      # types du contrat JSON, fetchApi(path), hook useApi(path) -> data, error, loading, latest
+    ├── components/     # DocumentSearch (/search), ClimateChart (/series), CountryRanking (/map),
+    │                   # CountryComparison et CSVExport (/series), Pickers (pays + indicateur), Status (chargement/vide/erreur)
+    └── search, charts, map, compare, forecast, export/page.tsx
 ```
 
 ## Modèle de données
@@ -86,6 +99,7 @@ ruff check . --fix                    # la CI lance ruff (règles par défaut de
 Avec Docker (depuis la racine) :
 
 ```powershell
+docker compose up -d --build                     # db + backend (migrations, API :8080) + frontend (:3000)
 docker compose up -d --build db backend          # alembic upgrade head, puis API sur http://localhost:8080 (/health, /docs)
 docker compose run --rm backend python -m etl    # ETL dans un conteneur jetable (remplace la command : pas de migration)
 docker compose logs -f backend
@@ -112,6 +126,7 @@ Lancer depuis un autre dossier donne `No module named 'etl'` / `'api'`.
 - [x] Dockerfile du backend : `docker compose up -d db backend` → migrations puis `/health` et `/docs` sur 8080, ETL via `docker compose run --rm backend python -m etl` (testé sur une base vide). Branche `feat/docker-backend`
 - [x] Partie IR, mots-clés : corpus Wikipedia, passages, `keyword_search`, `/search?mode=keyword` (branche `feat/fulltext-search`)
 - [x] Évaluation IR : `python -m evaluation` → `evaluation/results.md` (MAP@10 : keyword 0,497, semantic 0,648, hybrid 0,617), branche `feat/fulltext-search`
+- [x] Frontend branché sur l'API : Search (3 modes), Charts, Map (classement trié), Compare, Forecast, Export ; Docker front + back testé avec `docker compose up -d --build`, cartes de l'accueil entièrement cliquables (branche `feat/frontend-api`, poussée)
 - [x] Partie ML : `python -m ml` (persistance, régression linéaire, LSTM PyTorch), `ml/results.md`, prévision 2026-2035 en JSON, `GET /forecast`
 - [x] Partie IR, sémantique et hybride : `python -m indexing`, `semantic_search`, `hybrid_search`, `/search?mode=keyword|semantic|hybrid` (hybrid par défaut). (branche `feat/fulltext-search`)
 
@@ -141,5 +156,11 @@ Lancer depuis un autre dossier donne `No module named 'etl'` / `'api'`.
 - Le modèle d'embeddings est téléchargé depuis Hugging Face au premier appel (~90 Mo), puis mis en cache.
 - Évaluation : chaque mode est appelé avec 50 passages, puis dédoublonné par document (premier passage gardé) et coupé à 10 documents, sinon les doublons laissent moins de 10 documents à juger.
 - `websearch_to_tsquery` fait un ET entre les mots : une paraphrase longue (« frozen ground thawing in Siberia ») ne renvoie presque rien en mode keyword.
+- Front : le `headline` de `/search` contient des `<mark>` ; on le découpe avec `split(/<mark>([\s\S]*?)<\/mark>/)` (index impairs = mots surlignés) et React échappe le reste. Jamais de `dangerouslySetInnerHTML`.
+- Front en Docker : les rewrites de Next sont figés au build. `BACKEND_URL` est un argument de build (`http://backend:8000`, le nom du service dans le réseau Docker), pas une variable d'exécution.
+- Juste après `docker compose up`, le backend migre puis charge le modèle avant d'écouter : pendant ces quelques secondes, chaque `/api/...` du front renvoie 500 (`connect ECONNREFUSED ...:8000` dans les logs du frontend). Attendre `Application startup complete` dans `docker compose logs backend`. Pour un script d'attente, tester le code HTTP (`curl -s -o /dev/null -w '%{http_code}'` = 200) : `curl -s` renvoie 0 même sur une 500.
+- Le modèle d'embeddings est chargé au démarrage de l'API (lifespan) avec un verrou. Sinon, la première recherche sémantique dépassait le délai du proxy de Next (~30 s, `socket hang up`), et deux requêtes simultanées le chargeaient deux fois.
+- Transitions sans clignotement : pendant un nouveau chargement, afficher `data ?? latest` (la réponse précédente, atténuée) plutôt que `<Loading />`, et animer les largeurs (`transition-[width]`). Hauteur animée en CSS : `grid-rows-[0fr]` -> `grid-rows-[1fr]` avec un enfant `overflow-hidden`.
+- La page Map est un classement trié (barres emerald), pas une carte : il faudrait un GeoJSON des frontières pour colorer les pays.
 - Le `.gitignore` racine est partagé avec le frontend : le compléter, ne jamais le remplacer. Le commit frontend `1b76275` avait effacé `.venv/`, `__pycache__/`, `backend/data/raw/*` et `suivi/`. `!.env.example` est nécessaire, car `.env.*` l'ignorerait.
 - Les données `temperature_anomaly` n'existent que pour `OWID_WRL` (kind `world`) : `/map` sur cet indicateur renvoie `values: []`.
